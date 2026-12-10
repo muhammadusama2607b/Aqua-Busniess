@@ -1,0 +1,296 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Water Business Management</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+
+<div id="sidebar">
+    <h2>💧 AQUA BUSINESS</h2>
+    <p>Management System</p>
+
+    <button class="nav active" data-page="dashboard">Dashboard</button>
+    <button class="nav" data-page="purchases">Purchases</button>
+    <button class="nav" data-page="production">Production / Stock In</button>
+    <button class="nav" data-page="sales">Sales & Delivery</button>
+    <button class="nav" data-page="expenses">Expenses</button>
+    <button class="nav" data-page="partners">Partners Ledger</button>
+    <button class="nav" data-page="samples">Samples</button>
+    <button class="nav" data-page="damages">Damages</button>
+    <button class="nav" data-page="reports">Daily / Monthly Reports</button>
+    <button class="nav" data-page="backup">Backup & Data</button>
+</div>
+
+<div id="main">
+
+<header>
+    <div>
+        <h1 id="pageTitle">Business Dashboard</h1>
+        <p>Water Bottle Business Management System</p>
+    </div>
+    <div id="today"></div>
+</header>
+
+<!-- DASHBOARD -->
+<section class="page active" id="dashboard">
+
+    <div class="stats">
+        <div class="stat"><span>Total Sales</span><h2 id="dSales">Rs. 0</h2></div>
+        <div class="stat"><span>Total Purchase</span><h2 id="dPurchase">Rs. 0</h2></div>
+        <div class="stat"><span>Total Expenses</span><h2 id="dExpense">Rs. 0</h2></div>
+        <div class="stat"><span>Net Profit / Loss</span><h2 id="dProfit">Rs. 0</h2></div>
+        <div class="stat"><span>500ml Stock</span><h2 id="d500">0</h2><small>Crates</small></div>
+        <div class="stat"><span>1500ml Stock</span><h2 id="d1500">0</h2><small>Crates</small></div>
+        <div class="stat"><span>Sample Crates</span><h2 id="dSamples">0</h2></div>
+        <div class="stat"><span>Damage Crates</span><h2 id="dDamages">0</h2></div>
+    </div>
+
+    <div class="panel">
+        <h2>Business Financial Overview</h2>
+        <canvas id="businessChart"></canvas>
+    </div>
+
+    <div class="panel">
+        <h2>Recent Business Activities</h2>
+        <div id="recentActivity">No records available yet.</div>
+    </div>
+</section>
+
+<!-- PURCHASES -->
+<section class="page" id="purchases">
+    <div class="panel">
+        <h2>Purchase Register</h2>
+        <form id="purchaseForm" class="dataForm">
+            <input type="date" name="date" required>
+            <input name="supplier" placeholder="Supplier Name" required>
+            <input name="item" placeholder="Item Name" required>
+            <input type="number" name="qty" placeholder="Quantity" min="0.01" step="any" required>
+            <select name="unit" required>
+                <option value="">Select Unit</option>
+                <option>Bottle</option><option>Label</option>
+                <option>Cap</option><option>Crate</option>
+                <option>Carton</option><option>Other</option>
+            </select>
+            <input type="number" name="rate" placeholder="Rate Per Unit" min="0" step="any" required>
+            <input type="number" name="paid" placeholder="Amount Paid" min="0" step="any" value="0">
+            <input name="remarks" placeholder="Remarks">
+            <button type="submit">Save Purchase</button>
+        </form>
+    </div>
+    <div class="panel">
+        <h2>Purchase Records</h2>
+        <div class="tableWrap"><table id="purchaseTable"></table></div>
+    </div>
+</section>
+
+<!-- PRODUCTION -->
+<section class="page" id="production">
+    <div class="panel">
+        <h2>Production / Stock In</h2>
+        <p>Yahan ready bottles ke crates stock mein add honge.</p>
+        <form id="productionForm" class="dataForm">
+            <input type="date" name="date" required>
+            <select name="size" required>
+                <option value="">Bottle Size</option>
+                <option value="500ml">500ml</option>
+                <option value="1500ml">1500ml</option>
+            </select>
+            <input type="number" name="crates" placeholder="Produced Crates" min="1" required>
+            <input name="remarks" placeholder="Production Remarks">
+            <button type="submit">Add Production</button>
+        </form>
+    </div>
+    <div class="panel">
+        <h2>Production History</h2>
+        <div class="tableWrap"><table id="productionTable"></table></div>
+    </div>
+</section>
+
+<!-- SALES -->
+<section class="page" id="sales">
+    <div class="panel">
+        <h2>Sales & Delivery Register</h2>
+        <form id="salesForm" class="dataForm">
+            <input type="date" name="date" required>
+            <input name="invoice" placeholder="Invoice Number" required>
+            <input name="customer" placeholder="Customer / Party Name" required>
+            <select name="size" required>
+                <option value="">Bottle Size</option>
+                <option value="500ml">500ml</option>
+                <option value="1500ml">1500ml</option>
+            </select>
+            <input type="number" name="crates" placeholder="Total Crates" min="1" required>
+            <input type="number" name="price" placeholder="Price Per Crate" min="0" step="any" required>
+            <input type="number" name="cost" placeholder="Product Cost Per Crate" min="0" step="any" value="0">
+            <input type="number" name="delivery" placeholder="Delivery Expenses" min="0" step="any" value="0">
+            <input type="number" name="received" placeholder="Amount Received" min="0" step="any" value="0">
+            <input name="address" placeholder="Customer Address">
+            <button type="submit">Save Sale</button>
+        </form>
+    </div>
+    <div class="panel">
+        <h2>Sales Records</h2>
+        <div class="tableWrap"><table id="salesTable"></table></div>
+    </div>
+</section>
+
+<!-- EXPENSES -->
+<section class="page" id="expenses">
+    <div class="panel">
+        <h2>Expense Register</h2>
+        <form id="expenseForm" class="dataForm">
+            <input type="date" name="date" required>
+            <select name="category" required>
+                <option value="">Expense Category</option>
+                <option>Water Filling</option>
+                <option>Labour Charges</option>
+                <option>Electricity</option>
+                <option>Petrol / Diesel</option>
+                <option>Transportation</option>
+                <option>Loading / Unloading</option>
+                <option>Rent</option>
+                <option>Maintenance</option>
+                <option>Other</option>
+            </select>
+            <input type="number" name="amount" placeholder="Amount RS" min="0.01" step="any" required>
+            <input name="description" placeholder="Expense Details">
+            <button type="submit">Save Expense</button>
+        </form>
+    </div>
+    <div class="panel">
+        <h2>Expense History</h2>
+        <div class="tableWrap"><table id="expenseTable"></table></div>
+    </div>
+</section>
+
+<!-- PARTNERS -->
+<section class="page" id="partners">
+    <div class="panel">
+        <h2>Partner Transactions</h2>
+        <form id="partnerForm" class="dataForm">
+            <input type="date" name="date" required>
+            <input name="partner" placeholder="Partner Name" required>
+            <select name="type" required>
+                <option value="">Transaction Type</option>
+                <option value="deposit">Investment / Money Given</option>
+                <option value="withdraw">Money Taken / Withdrawn</option>
+            </select>
+            <input type="number" name="amount" placeholder="Amount RS" min="0.01" step="any" required>
+            <input name="remarks" placeholder="Remarks">
+            <button type="submit">Save Transaction</button>
+        </form>
+    </div>
+    <div class="panel">
+        <h2>Partner Balances</h2>
+        <div class="tableWrap"><table id="partnerSummary"></table></div>
+    </div>
+    <div class="panel">
+        <h2>Partner Ledger</h2>
+        <div class="tableWrap"><table id="partnerTable"></table></div>
+    </div>
+</section>
+
+<!-- SAMPLES -->
+<section class="page" id="samples">
+    <div class="panel">
+        <h2>Free Samples Register</h2>
+        <form id="sampleForm" class="dataForm">
+            <input type="date" name="date" required>
+            <input name="customer" placeholder="Customer Name" required>
+            <select name="size" required>
+                <option value="">Bottle Size</option>
+                <option value="500ml">500ml</option>
+                <option value="1500ml">1500ml</option>
+            </select>
+            <input type="number" name="crates" placeholder="Sample Crates" min="1" required>
+            <input name="remarks" placeholder="Purpose / Remarks">
+            <button type="submit">Save Sample</button>
+        </form>
+    </div>
+    <div class="panel">
+        <h2>Sample History</h2>
+        <div class="tableWrap"><table id="sampleTable"></table></div>
+    </div>
+</section>
+
+<!-- DAMAGES -->
+<section class="page" id="damages">
+    <div class="panel">
+        <h2>Damage Register</h2>
+        <form id="damageForm" class="dataForm">
+            <input type="date" name="date" required>
+            <select name="size" required>
+                <option value="">Bottle Size</option>
+                <option value="500ml">500ml</option>
+                <option value="1500ml">1500ml</option>
+            </select>
+            <input type="number" name="crates" placeholder="Damaged Crates" min="1" required>
+            <input name="reason" placeholder="Damage Reason" required>
+            <button type="submit">Save Damage</button>
+        </form>
+    </div>
+    <div class="panel">
+        <h2>Damage History</h2>
+        <div class="tableWrap"><table id="damageTable"></table></div>
+    </div>
+</section>
+
+<!-- REPORTS -->
+<section class="page" id="reports">
+    <div class="panel">
+        <h2>Business Reports</h2>
+        <select id="reportType">
+            <option value="daily">Daily Report</option>
+            <option value="monthly">Monthly Report</option>
+        </select>
+        <input type="date" id="reportDate">
+        <input type="month" id="reportMonth" hidden>
+        <button id="generateReport">Generate Report</button>
+    </div>
+    <div class="panel">
+        <h2 id="reportHeading">Report Results</h2>
+        <div id="reportResult">Select a date or month to generate your report.</div>
+    </div>
+</section>
+
+<!-- BACKUP -->
+<section class="page" id="backup">
+    <div class="panel">
+        <h2>Data Backup & Restore</h2>
+        <p>Apne tamam business records ka backup download karo.</p>
+        <button id="exportData">Download Full Backup (JSON)</button>
+        <hr>
+        <h3>Restore Previous Backup</h3>
+        <input type="file" id="importFile" accept=".json">
+        <button id="importData">Restore Backup</button>
+        <hr>
+        <h3>Export Records as CSV</h3>
+        <select id="exportModule">
+            <option value="purchases">Purchases</option>
+            <option value="production">Production</option>
+            <option value="sales">Sales</option>
+            <option value="expenses">Expenses</option>
+            <option value="partners">Partners</option>
+            <option value="samples">Samples</option>
+            <option value="damages">Damages</option>
+        </select>
+        <button id="exportCSV">Download CSV</button>
+        <p class="warning">Warning: Browser data clear karne se pehle backup zaroor download karein.</p>
+    </div>
+</section>
+
+<footer>
+    Water Business Management System © 2026
+</footer>
+
+</div>
+
+<script src="script.js"></script>
+</body>
+</html>
