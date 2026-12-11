@@ -773,6 +773,11 @@ $(document).ready(function () {
 // 14. DELETE RECORDS
 // ==========================================
 
+
+// ==========================================
+// 14. DELETE RECORDS - FIXED VERSION
+// ==========================================
+
 $(document).on("click", ".deleteBtn", function (e) {
 
     e.preventDefault();
@@ -780,13 +785,21 @@ $(document).on("click", ".deleteBtn", function (e) {
     const module = this.getAttribute("data-module");
     const id = this.getAttribute("data-id");
 
-    // Check module
-    if (!keys.includes(module)) {
+    // Validate module
+    if (!module || !keys.includes(module)) {
         alert("Invalid record category!");
+        console.error("Invalid module:", module);
         return;
     }
 
-    // Check record
+    // Validate database list
+    if (!Array.isArray(db[module])) {
+        alert("Record list not found: " + module);
+        console.error("Missing database list:", module, db);
+        return;
+    }
+
+    // Find record
     const recordExists = db[module].some(function (record) {
         return String(record.id) === String(id);
     });
@@ -796,29 +809,24 @@ $(document).on("click", ".deleteBtn", function (e) {
         return;
     }
 
-    // Confirmation
-    const confirmDelete = confirm(
-        "Are you sure you want to delete this record?"
-    );
-
-    if (!confirmDelete) {
+    // Confirm deletion
+    if (!confirm("Are you sure you want to delete this record?")) {
         return;
     }
 
-    // Delete record
+    // Remove selected record
     db[module] = db[module].filter(function (record) {
         return String(record.id) !== String(id);
     });
 
-    // Save updated data
+    // Save and refresh
     save();
-
-    // Refresh dashboard and tables
     refresh();
 
     alert("Record deleted successfully!");
 
 });
+
 
 
     // ==================================
