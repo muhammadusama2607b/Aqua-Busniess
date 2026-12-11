@@ -769,27 +769,56 @@ $(document).ready(function () {
     $("#generateReport").click(showReport);
 
 
-    // ==================================
-    // 14. DELETE RECORDS
-    // ==================================
+ // ==========================================
+// 14. DELETE RECORDS
+// ==========================================
 
-    $(document).on("click", ".deleteBtn", function () {
+$(document).on("click", ".deleteBtn", function (e) {
 
-        let module = $(this).data("module");
-        let id = Number($(this).data("id"));
+    e.preventDefault();
 
-        if (!confirm("Are you sure you want to delete this record?")) {
-            return;
-        }
+    const module = this.getAttribute("data-module");
+    const id = this.getAttribute("data-id");
 
-        db[module] = db[module].filter(x => x.id !== id);
+    // Check module
+    if (!keys.includes(module)) {
+        alert("Invalid record category!");
+        return;
+    }
 
-        save();
-        refresh();
-
-        alert("Record deleted!");
-
+    // Check record
+    const recordExists = db[module].some(function (record) {
+        return String(record.id) === String(id);
     });
+
+    if (!recordExists) {
+        alert("Record not found!");
+        return;
+    }
+
+    // Confirmation
+    const confirmDelete = confirm(
+        "Are you sure you want to delete this record?"
+    );
+
+    if (!confirmDelete) {
+        return;
+    }
+
+    // Delete record
+    db[module] = db[module].filter(function (record) {
+        return String(record.id) !== String(id);
+    });
+
+    // Save updated data
+    save();
+
+    // Refresh dashboard and tables
+    refresh();
+
+    alert("Record deleted successfully!");
+
+});
 
 
     // ==================================
