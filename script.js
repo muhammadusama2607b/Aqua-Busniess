@@ -2,20 +2,31 @@
 $(document).ready(function () {
 
     // ==================================
-    // 1. DATABASE (BROWSER LOCAL STORAGE)
+    // 1. DATABASE - LOCAL STORAGE
     // ==================================
 
     const keys = [
-        "purchases", "production", "sales",
-        "expenses", "partners", "samples", "damages"
+        "purchases",
+        "production",
+        "sales",
+        "expenses",
+        "partners",
+        "samples",
+        "damages"
     ];
 
     let db = {};
 
     keys.forEach(key => {
         try {
-            db[key] = JSON.parse(localStorage.getItem("water_" + key)) || [];
-            if (!Array.isArray(db[key])) db[key] = [];
+            db[key] = JSON.parse(
+                localStorage.getItem("water_" + key)
+            ) || [];
+
+            if (!Array.isArray(db[key])) {
+                db[key] = [];
+            }
+
         } catch (error) {
             db[key] = [];
         }
@@ -23,7 +34,10 @@ $(document).ready(function () {
 
     function save() {
         keys.forEach(key => {
-            localStorage.setItem("water_" + key, JSON.stringify(db[key]));
+            localStorage.setItem(
+                "water_" + key,
+                JSON.stringify(db[key])
+            );
         });
     }
 
@@ -44,16 +58,25 @@ $(document).ready(function () {
     }
 
     function formData(form) {
-        return Object.fromEntries(new FormData(form).entries());
+        return Object.fromEntries(
+            new FormData(form).entries()
+        );
     }
 
     function today() {
-        return new Date().toISOString().slice(0, 10);
+        const date = new Date();
+        const offset = date.getTimezoneOffset() * 60000;
+
+        return new Date(date.getTime() - offset)
+            .toISOString()
+            .slice(0, 10);
     }
 
     function setDates() {
         $("input[type=date]").each(function () {
-            if (!this.value) this.value = today();
+            if (!this.value) {
+                this.value = today();
+            }
         });
     }
 
@@ -84,7 +107,22 @@ $(document).ready(function () {
 
 
     // ==================================
-    // 3. TABLE RENDER FUNCTION
+    // 3. TABLE MODULE MAPPING
+    // ==================================
+
+    const moduleMap = {
+        purchase: "purchases",
+        production: "production",
+        sales: "sales",
+        expense: "expenses",
+        partner: "partners",
+        sample: "samples",
+        damage: "damages"
+    };
+
+
+    // ==================================
+    // 4. TABLE RENDER FUNCTION
     // ==================================
 
     function renderTable(id, headers, rows) {
@@ -92,15 +130,21 @@ $(document).ready(function () {
         let html = "<thead><tr>";
 
         headers.forEach(header => {
-            html += "<th>" + header + "</th>";
+            html += "<th>" + escapeHTML(header) + "</th>";
         });
 
         html += "<th>Action</th></tr></thead><tbody>";
 
         if (rows.length === 0) {
-            html += `<tr><td colspan="${headers.length + 1}">
-                No Records Available
-            </td></tr>`;
+
+            html += `
+                <tr>
+                    <td colspan="${headers.length + 1}">
+                        No Records Available
+                    </td>
+                </tr>
+            `;
+
         }
 
         rows.forEach(row => {
@@ -111,22 +155,33 @@ $(document).ready(function () {
                 html += "<td>" + escapeHTML(value) + "</td>";
             });
 
-            html += `<td>
-                <button class="deleteBtn"
-                data-module="${id}"
-                data-id="${row.id}">Delete</button>
-            </td></tr>`;
+            const databaseModule = moduleMap[id];
+
+            html += `
+                <td>
+                    <button
+                        type="button"
+                        class="deleteBtn"
+                        data-module="${databaseModule}"
+                        data-id="${escapeHTML(row.id)}">
+                        Delete
+                    </button>
+                </td>
+            `;
+
+            html += "</tr>";
 
         });
 
         html += "</tbody>";
 
         $("#" + id + "Table").html(html);
+
     }
 
 
     // ==================================
-    // 4. PURCHASE MANAGEMENT
+    // 5. PURCHASE MANAGEMENT
     // ==================================
 
     function renderPurchases() {
@@ -134,7 +189,9 @@ $(document).ready(function () {
         let rows = db.purchases.map(x => ({
             id: x.id,
             values: [
-                x.date, x.supplier, x.item,
+                x.date,
+                x.supplier,
+                x.item,
                 x.qty + " " + x.unit,
                 money(x.rate),
                 money(x.total),
@@ -143,12 +200,15 @@ $(document).ready(function () {
             ]
         }));
 
-        $("#purchaseTable").html("");
-
         renderTable("purchase", [
-            "Date", "Supplier", "Item",
-            "Quantity", "Rate", "Total",
-            "Paid", "Remaining"
+            "Date",
+            "Supplier",
+            "Item",
+            "Quantity",
+            "Rate",
+            "Total",
+            "Paid",
+            "Remaining"
         ], rows);
 
     }
@@ -162,6 +222,7 @@ $(document).ready(function () {
         x.qty = Number(x.qty);
         x.rate = Number(x.rate);
         x.paid = Number(x.paid || 0);
+
         x.total = x.qty * x.rate;
 
         if (x.paid > x.total) {
@@ -174,6 +235,7 @@ $(document).ready(function () {
         db.purchases.push(x);
 
         save();
+
         this.reset();
         setDates();
         refresh();
@@ -184,7 +246,7 @@ $(document).ready(function () {
 
 
     // ==================================
-    // 5. PRODUCTION / STOCK IN
+    // 6. PRODUCTION / STOCK IN
     // ==================================
 
     function renderProduction() {
@@ -192,7 +254,8 @@ $(document).ready(function () {
         let rows = db.production.map(x => ({
             id: x.id,
             values: [
-                x.date, x.size,
+                x.date,
+                x.size,
                 x.crates,
                 x.size === "500ml" ? "12" : "6",
                 x.remarks || "-"
@@ -200,8 +263,11 @@ $(document).ready(function () {
         }));
 
         renderTable("production", [
-            "Date", "Size", "Produced Crates",
-            "Bottles Per Crate", "Remarks"
+            "Date",
+            "Size",
+            "Produced Crates",
+            "Bottles Per Crate",
+            "Remarks"
         ], rows);
 
     }
@@ -218,6 +284,7 @@ $(document).ready(function () {
         db.production.push(x);
 
         save();
+
         this.reset();
         setDates();
         refresh();
@@ -228,26 +295,26 @@ $(document).ready(function () {
 
 
     // ==================================
-    // 6. STOCK CALCULATION
+    // 7. STOCK CALCULATION
     // ==================================
 
     function getStock(size) {
 
         let production = db.production
             .filter(x => x.size === size)
-            .reduce((sum, x) => sum + Number(x.crates), 0);
+            .reduce((sum, x) => sum + Number(x.crates || 0), 0);
 
         let sales = db.sales
             .filter(x => x.size === size)
-            .reduce((sum, x) => sum + Number(x.crates), 0);
+            .reduce((sum, x) => sum + Number(x.crates || 0), 0);
 
         let samples = db.samples
             .filter(x => x.size === size)
-            .reduce((sum, x) => sum + Number(x.crates), 0);
+            .reduce((sum, x) => sum + Number(x.crates || 0), 0);
 
         let damages = db.damages
             .filter(x => x.size === size)
-            .reduce((sum, x) => sum + Number(x.crates), 0);
+            .reduce((sum, x) => sum + Number(x.crates || 0), 0);
 
         return production - sales - samples - damages;
 
@@ -255,7 +322,7 @@ $(document).ready(function () {
 
 
     // ==================================
-    // 7. SALES MANAGEMENT
+    // 8. SALES MANAGEMENT
     // ==================================
 
     function renderSales() {
@@ -263,21 +330,36 @@ $(document).ready(function () {
         let rows = db.sales.map(x => ({
             id: x.id,
             values: [
-                x.date, x.invoice, x.customer,
-                x.size, x.crates, x.bottles,
-                money(x.total), money(x.cost),
-                money(x.delivery), money(x.profit),
-                money(x.received), money(x.balance),
-                x.balance === 0 ? "Paid" : "Pending"
+                x.date,
+                x.invoice,
+                x.customer,
+                x.size,
+                x.crates,
+                x.bottles,
+                money(x.total),
+                money(x.cost),
+                money(x.delivery),
+                money(x.profit),
+                money(x.received),
+                money(x.balance),
+                Number(x.balance || 0) === 0 ? "Paid" : "Pending"
             ]
         }));
 
         renderTable("sales", [
-            "Date", "Invoice", "Customer",
-            "Size", "Crates", "Bottles",
-            "Sales", "Product Cost",
-            "Delivery", "Profit",
-            "Received", "Balance", "Status"
+            "Date",
+            "Invoice",
+            "Customer",
+            "Size",
+            "Crates",
+            "Bottles",
+            "Sales",
+            "Product Cost",
+            "Delivery",
+            "Profit",
+            "Received",
+            "Balance",
+            "Status"
         ], rows);
 
     }
@@ -295,17 +377,26 @@ $(document).ready(function () {
         x.received = Number(x.received || 0);
 
         if (x.crates > getStock(x.size)) {
-            alert("Insufficient stock! Available: " +
-                getStock(x.size) + " crates.");
+
+            alert(
+                "Insufficient stock! Available: " +
+                getStock(x.size) + " crates."
+            );
+
             return;
         }
 
-        x.bottles = x.crates * (x.size === "500ml" ? 12 : 6);
+        x.bottles = x.crates *
+            (x.size === "500ml" ? 12 : 6);
 
         x.total = x.crates * x.price;
+
         x.productCost = x.crates * x.cost;
 
-        x.profit = x.total - x.productCost - x.delivery;
+        x.profit = x.total -
+            x.productCost -
+            x.delivery;
+
         x.balance = x.total - x.received;
 
         if (x.received > x.total) {
@@ -318,6 +409,7 @@ $(document).ready(function () {
         db.sales.push(x);
 
         save();
+
         this.reset();
         setDates();
         refresh();
@@ -328,7 +420,7 @@ $(document).ready(function () {
 
 
     // ==================================
-    // 8. EXPENSE MANAGEMENT
+    // 9. EXPENSE MANAGEMENT
     // ==================================
 
     function renderExpenses() {
@@ -336,13 +428,18 @@ $(document).ready(function () {
         let rows = db.expenses.map(x => ({
             id: x.id,
             values: [
-                x.date, x.category,
-                money(x.amount), x.description || "-"
+                x.date,
+                x.category,
+                money(x.amount),
+                x.description || "-"
             ]
         }));
 
         renderTable("expense", [
-            "Date", "Category", "Amount", "Description"
+            "Date",
+            "Category",
+            "Amount",
+            "Description"
         ], rows);
 
     }
@@ -359,6 +456,7 @@ $(document).ready(function () {
         db.expenses.push(x);
 
         save();
+
         this.reset();
         setDates();
         refresh();
@@ -369,7 +467,7 @@ $(document).ready(function () {
 
 
     // ==================================
-    // 9. PARTNERS LEDGER
+    // 10. PARTNERS LEDGER
     // ==================================
 
     function renderPartners() {
@@ -379,40 +477,53 @@ $(document).ready(function () {
         db.partners.forEach(x => {
 
             if (!summary[x.partner]) {
+
                 summary[x.partner] = {
                     deposit: 0,
                     withdraw: 0
                 };
+
             }
 
             if (x.type === "deposit") {
-                summary[x.partner].deposit += x.amount;
+                summary[x.partner].deposit += Number(x.amount || 0);
             } else {
-                summary[x.partner].withdraw += x.amount;
+                summary[x.partner].withdraw += Number(x.amount || 0);
             }
 
         });
 
-        let html = `<thead><tr>
-            <th>Partner</th>
-            <th>Total Given</th>
-            <th>Total Taken</th>
-            <th>Net Contribution</th>
-        </tr></thead><tbody>`;
+        let html = `
+            <thead>
+                <tr>
+                    <th>Partner</th>
+                    <th>Total Given</th>
+                    <th>Total Taken</th>
+                    <th>Net Contribution</th>
+                </tr>
+            </thead>
+            <tbody>
+        `;
 
         Object.entries(summary).forEach(([name, x]) => {
 
-            html += `<tr>
-                <td>${escapeHTML(name)}</td>
-                <td>${money(x.deposit)}</td>
-                <td>${money(x.withdraw)}</td>
-                <td>${money(x.deposit - x.withdraw)}</td>
-            </tr>`;
+            html += `
+                <tr>
+                    <td>${escapeHTML(name)}</td>
+                    <td>${money(x.deposit)}</td>
+                    <td>${money(x.withdraw)}</td>
+                    <td>${money(x.deposit - x.withdraw)}</td>
+                </tr>
+            `;
 
         });
 
         if (!Object.keys(summary).length) {
-            html += `<tr><td colspan="4">No Partner Records</td></tr>`;
+            html += `
+                <tr>
+                    <td colspan="4">No Partner Records</td>
+                </tr>
+            `;
         }
 
         $("#partnerSummary").html(html + "</tbody>");
@@ -429,8 +540,11 @@ $(document).ready(function () {
         }));
 
         renderTable("partner", [
-            "Date", "Partner", "Transaction",
-            "Amount", "Remarks"
+            "Date",
+            "Partner",
+            "Transaction",
+            "Amount",
+            "Remarks"
         ], rows);
 
     }
@@ -447,6 +561,7 @@ $(document).ready(function () {
         db.partners.push(x);
 
         save();
+
         this.reset();
         setDates();
         refresh();
@@ -457,7 +572,7 @@ $(document).ready(function () {
 
 
     // ==================================
-    // 10. SAMPLE MANAGEMENT
+    // 11. SAMPLE MANAGEMENT
     // ==================================
 
     function renderSamples() {
@@ -465,15 +580,20 @@ $(document).ready(function () {
         let rows = db.samples.map(x => ({
             id: x.id,
             values: [
-                x.date, x.customer,
-                x.size, x.crates,
+                x.date,
+                x.customer,
+                x.size,
+                x.crates,
                 x.remarks || "-"
             ]
         }));
 
         renderTable("sample", [
-            "Date", "Customer", "Size",
-            "Crates", "Purpose"
+            "Date",
+            "Customer",
+            "Size",
+            "Crates",
+            "Purpose"
         ], rows);
 
     }
@@ -496,6 +616,7 @@ $(document).ready(function () {
         db.samples.push(x);
 
         save();
+
         this.reset();
         setDates();
         refresh();
@@ -506,7 +627,7 @@ $(document).ready(function () {
 
 
     // ==================================
-    // 11. DAMAGE MANAGEMENT
+    // 12. DAMAGE MANAGEMENT
     // ==================================
 
     function renderDamages() {
@@ -514,13 +635,18 @@ $(document).ready(function () {
         let rows = db.damages.map(x => ({
             id: x.id,
             values: [
-                x.date, x.size,
-                x.crates, x.reason
+                x.date,
+                x.size,
+                x.crates,
+                x.reason
             ]
         }));
 
         renderTable("damage", [
-            "Date", "Size", "Damaged Crates", "Reason"
+            "Date",
+            "Size",
+            "Damaged Crates",
+            "Reason"
         ], rows);
 
     }
@@ -543,6 +669,7 @@ $(document).ready(function () {
         db.damages.push(x);
 
         save();
+
         this.reset();
         setDates();
         refresh();
@@ -553,19 +680,28 @@ $(document).ready(function () {
 
 
     // ==================================
-    // 12. DASHBOARD
+    // 13. DASHBOARD
     // ==================================
 
     let chart = null;
 
     function renderDashboard() {
 
-        let sales = db.sales.reduce((s, x) => s + x.total, 0);
-        let purchase = db.purchases.reduce((s, x) => s + x.total, 0);
-        let expense = db.expenses.reduce((s, x) => s + x.amount, 0);
+        let sales = db.sales.reduce(
+            (s, x) => s + Number(x.total || 0), 0
+        );
 
-        let profit = db.sales.reduce((s, x) => s + x.profit, 0)
-            - expense;
+        let purchase = db.purchases.reduce(
+            (s, x) => s + Number(x.total || 0), 0
+        );
+
+        let expense = db.expenses.reduce(
+            (s, x) => s + Number(x.amount || 0), 0
+        );
+
+        let profit = db.sales.reduce(
+            (s, x) => s + Number(x.profit || 0), 0
+        ) - expense;
 
         $("#dSales").text(money(sales));
         $("#dPurchase").text(money(purchase));
@@ -576,54 +712,84 @@ $(document).ready(function () {
         $("#d1500").text(getStock("1500ml"));
 
         $("#dSamples").text(
-            db.samples.reduce((s, x) => s + x.crates, 0)
+            db.samples.reduce(
+                (s, x) => s + Number(x.crates || 0), 0
+            )
         );
 
         $("#dDamages").text(
-            db.damages.reduce((s, x) => s + x.crates, 0)
+            db.damages.reduce(
+                (s, x) => s + Number(x.crates || 0), 0
+            )
         );
 
         let ctx = document.getElementById("businessChart");
 
-        if (chart) chart.destroy();
+        if (ctx && typeof Chart !== "undefined") {
 
-        chart = new Chart(ctx, {
-
-            type: "bar",
-
-            data: {
-
-                labels: ["Sales", "Purchase", "Expenses", "Profit"],
-
-                datasets: [{
-                    label: "Business Amount (RS)",
-                    data: [sales, purchase, expense, profit],
-                    backgroundColor: [
-                        "#2785D8", "#10A77B",
-                        "#F0A33C", "#7756C9"
-                    ],
-                    borderRadius: 7
-                }]
-
-            },
-
-            options: {
-                responsive: true,
-                plugins: {
-                    legend: {
-                        display: false
-                    }
-                },
-                scales: {
-                    y: {
-                        beginAtZero: true
-                    }
-                }
+            if (chart) {
+                chart.destroy();
             }
 
-        });
+            chart = new Chart(ctx, {
 
-        // Recent Activities
+                type: "bar",
+
+                data: {
+
+                    labels: [
+                        "Sales",
+                        "Purchase",
+                        "Expenses",
+                        "Profit"
+                    ],
+
+                    datasets: [{
+                        label: "Business Amount (RS)",
+
+                        data: [
+                            sales,
+                            purchase,
+                            expense,
+                            profit
+                        ],
+
+                        backgroundColor: [
+                            "#2785D8",
+                            "#10A77B",
+                            "#F0A33C",
+                            "#7756C9"
+                        ],
+
+                        borderRadius: 7
+                    }]
+
+                },
+
+                options: {
+
+                    responsive: true,
+
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+
+                    scales: {
+                        y: {
+                            beginAtZero: true
+                        }
+                    }
+
+                }
+
+            });
+
+        }
+
+
+        // RECENT ACTIVITIES
 
         let all = [];
 
@@ -632,41 +798,62 @@ $(document).ready(function () {
             db[key].forEach(x => {
 
                 all.push({
-                    date: x.date,
+
+                    date: x.date || "",
+
                     module: key,
+
                     description:
-                        x.customer || x.supplier ||
-                        x.partner || x.category ||
-                        x.item || x.size || "Business Record"
+                        x.customer ||
+                        x.supplier ||
+                        x.partner ||
+                        x.category ||
+                        x.item ||
+                        x.size ||
+                        "Business Record"
+
                 });
 
             });
 
         });
 
-        all.sort((a, b) => b.date.localeCompare(a.date));
+        all.sort((a, b) =>
+            String(b.date).localeCompare(String(a.date))
+        );
 
         $("#recentActivity").html(
-            all.slice(0, 8).map(x =>
-                `<p>${escapeHTML(x.date)} — 
-                <b>${escapeHTML(x.module)}</b> —
-                ${escapeHTML(x.description)}</p>`
-            ).join("") || "No records available yet."
+
+            all.slice(0, 8).map(x => `
+                <p>
+                    ${escapeHTML(x.date)} —
+                    <b>${escapeHTML(x.module)}</b> —
+                    ${escapeHTML(x.description)}
+                </p>
+            `).join("") || "No records available yet."
+
         );
 
     }
 
 
     // ==================================
-    // 13. DAILY & MONTHLY REPORTS
+    // 14. DAILY & MONTHLY REPORTS
     // ==================================
 
     $("#reportType").change(function () {
 
         let type = $(this).val();
 
-        $("#reportDate").prop("hidden", type !== "daily");
-        $("#reportMonth").prop("hidden", type !== "monthly");
+        $("#reportDate").prop(
+            "hidden",
+            type !== "daily"
+        );
+
+        $("#reportMonth").prop(
+            "hidden",
+            type !== "monthly"
+        );
 
     });
 
@@ -687,11 +874,15 @@ $(document).ready(function () {
         }
 
         function filtered(key) {
-            return db[key].filter(x =>
-                type === "daily"
+
+            return db[key].filter(x => {
+
+                return type === "daily"
                     ? x.date === selected
-                    : x.date.startsWith(selected)
-            );
+                    : String(x.date || "").startsWith(selected);
+
+            });
+
         }
 
         let purchases = filtered("purchases");
@@ -703,7 +894,11 @@ $(document).ready(function () {
         let damages = filtered("damages");
 
         let sum = (arr, field) =>
-            arr.reduce((s, x) => s + Number(x[field] || 0), 0);
+
+            arr.reduce(
+                (s, x) => s + Number(x[field] || 0),
+                0
+            );
 
         let totalSales = sum(sales, "total");
         let totalPurchase = sum(purchases, "total");
@@ -711,36 +906,71 @@ $(document).ready(function () {
         let productCost = sum(sales, "productCost");
         let delivery = sum(sales, "delivery");
 
-        let profit = totalSales - productCost
-            - delivery - totalExpense;
+        let profit = totalSales -
+            productCost -
+            delivery -
+            totalExpense;
 
         let deposit = partners
             .filter(x => x.type === "deposit")
-            .reduce((s, x) => s + x.amount, 0);
+            .reduce((s, x) => s + Number(x.amount || 0), 0);
 
         let withdraw = partners
             .filter(x => x.type === "withdraw")
-            .reduce((s, x) => s + x.amount, 0);
+            .reduce((s, x) => s + Number(x.amount || 0), 0);
 
         let values = [
+
             ["Total Purchase", money(totalPurchase)],
+
             ["Total Sales", money(totalSales)],
+
             ["Product Cost", money(productCost)],
+
             ["Delivery Expenses", money(delivery)],
+
             ["Other Expenses", money(totalExpense)],
+
             ["Net Profit / Loss", money(profit)],
+
             ["Amount Received", money(sum(sales, "received"))],
+
             ["Customer Balance", money(sum(sales, "balance"))],
-            ["Supplier Balance", money(purchases.reduce(
-                (s, x) => s + x.total - x.paid, 0
-            ))],
+
+            ["Supplier Balance", money(
+                purchases.reduce(
+                    (s, x) =>
+                        s + Number(x.total || 0) - Number(x.paid || 0),
+                    0
+                )
+            )],
+
             ["Partner Investment", money(deposit)],
+
             ["Partner Withdrawals", money(withdraw)],
+
             ["Production", sum(production, "crates") + " Crates"],
+
             ["Samples", sum(samples, "crates") + " Crates"],
+
             ["Damages", sum(damages, "crates") + " Crates"],
-            ["500ml Sales", sum(sales.filter(x => x.size === "500ml"), "crates") + " Crates"],
-            ["1500ml Sales", sum(sales.filter(x => x.size === "1500ml"), "crates") + " Crates"]
+
+            [
+                "500ml Sales",
+                sum(
+                    sales.filter(x => x.size === "500ml"),
+                    "crates"
+                ) + " Crates"
+            ],
+
+            [
+                "1500ml Sales",
+                sum(
+                    sales.filter(x => x.size === "1500ml"),
+                    "crates"
+                ) + " Crates"
+            ]
+
         ];
 
         $("#reportHeading").text(
@@ -753,10 +983,12 @@ $(document).ready(function () {
 
         values.forEach(x => {
 
-            html += `<div class="reportItem">
-                <span>${x[0]}</span>
-                <h3>${x[1]}</h3>
-            </div>`;
+            html += `
+                <div class="reportItem">
+                    <span>${escapeHTML(x[0])}</span>
+                    <h3>${escapeHTML(x[1])}</h3>
+                </div>
+            `;
 
         });
 
@@ -769,90 +1001,122 @@ $(document).ready(function () {
     $("#generateReport").click(showReport);
 
 
- // ==========================================
-// 14. DELETE RECORDS
-// ==========================================
+    // ==================================
+    // 15. DELETE RECORDS - FIXED
+    // ==================================
 
+    $(document).on("click", ".deleteBtn", function (e) {
 
-// ==========================================
-// 14. DELETE RECORDS - FIXED VERSION
-// ==========================================
+        e.preventDefault();
 
-$(document).on("click", ".deleteBtn", function (e) {
+        const module = this.getAttribute("data-module");
+        const id = this.getAttribute("data-id");
 
-    e.preventDefault();
+        // CHECK MODULE
 
-    const module = this.getAttribute("data-module");
-    const id = this.getAttribute("data-id");
+        if (!module || !keys.includes(module)) {
 
-    // Validate module
-    if (!module || !keys.includes(module)) {
-        alert("Invalid record category!");
-        console.error("Invalid module:", module);
-        return;
-    }
+            console.error("Invalid module:", module);
 
-    // Validate database list
-    if (!Array.isArray(db[module])) {
-        alert("Record list not found: " + module);
-        console.error("Missing database list:", module, db);
-        return;
-    }
+            alert("Invalid record category!");
 
-    // Find record
-    const recordExists = db[module].some(function (record) {
-        return String(record.id) === String(id);
+            return;
+
+        }
+
+        // CHECK DATABASE
+
+        if (!Array.isArray(db[module])) {
+
+            console.error("Database list missing:", module);
+
+            alert("Record list not found!");
+
+            return;
+
+        }
+
+        // FIND RECORD
+
+        const recordExists = db[module].some(record =>
+
+            String(record.id) === String(id)
+
+        );
+
+        if (!recordExists) {
+
+            console.error(
+                "Record not found:",
+                module,
+                id
+            );
+
+            alert("Record not found!");
+
+            return;
+
+        }
+
+        // CONFIRM DELETE
+
+        if (!confirm("Are you sure you want to delete this record?")) {
+            return;
+        }
+
+        // DELETE RECORD
+
+        db[module] = db[module].filter(record =>
+
+            String(record.id) !== String(id)
+
+        );
+
+        // SAVE AND REFRESH
+
+        save();
+
+        refresh();
+
+        alert("Record deleted successfully!");
+
     });
-
-    if (!recordExists) {
-        alert("Record not found!");
-        return;
-    }
-
-    // Confirm deletion
-    if (!confirm("Are you sure you want to delete this record?")) {
-        return;
-    }
-
-    // Remove selected record
-    db[module] = db[module].filter(function (record) {
-        return String(record.id) !== String(id);
-    });
-
-    // Save and refresh
-    save();
-    refresh();
-
-    alert("Record deleted successfully!");
-
-});
-
 
 
     // ==================================
-    // 15. FULL DATA BACKUP
+    // 16. FULL DATA BACKUP
     // ==================================
 
     $("#exportData").click(function () {
 
         let backup = {
+
             application: "Water Business Management",
+
             backupDate: new Date().toISOString(),
+
             data: db
+
         };
 
         let file = new Blob(
+
             [JSON.stringify(backup, null, 2)],
+
             { type: "application/json" }
+
         );
 
-        downloadFile(file, "Water_Business_Backup.json");
+        downloadFile(
+            file,
+            "Water_Business_Backup.json"
+        );
 
     });
 
 
     // ==================================
-    // 16. RESTORE BACKUP
+    // 17. RESTORE BACKUP
     // ==================================
 
     $("#importData").click(function () {
@@ -860,12 +1124,19 @@ $(document).on("click", ".deleteBtn", function (e) {
         let file = $("#importFile")[0].files[0];
 
         if (!file) {
+
             alert("Please select a backup file.");
+
             return;
+
         }
 
-        if (!confirm("Restore backup? Current records will be replaced.")) {
+        if (!confirm(
+            "Restore backup? Current records will be replaced."
+        )) {
+
             return;
+
         }
 
         let reader = new FileReader();
@@ -875,22 +1146,32 @@ $(document).on("click", ".deleteBtn", function (e) {
             try {
 
                 let backup = JSON.parse(e.target.result);
+
                 let imported = backup.data || backup;
 
-                if (!keys.every(key => Array.isArray(imported[key]))) {
+                if (!keys.every(key =>
+                    Array.isArray(imported[key])
+                )) {
+
                     throw new Error("Invalid backup");
+
                 }
 
                 keys.forEach(key => {
+
                     db[key] = imported[key];
+
                 });
 
                 save();
+
                 refresh();
 
                 alert("Backup restored successfully!");
 
             } catch (error) {
+
+                console.error(error);
 
                 alert("Invalid backup file!");
 
@@ -904,7 +1185,7 @@ $(document).on("click", ".deleteBtn", function (e) {
 
 
     // ==================================
-    // 17. CSV EXPORT
+    // 18. DOWNLOAD FILE FUNCTION
     // ==================================
 
     function downloadFile(file, name) {
@@ -914,12 +1195,23 @@ $(document).on("click", ".deleteBtn", function (e) {
         let a = document.createElement("a");
 
         a.href = url;
+
         a.download = name;
+
+        document.body.appendChild(a);
+
         a.click();
+
+        a.remove();
 
         URL.revokeObjectURL(url);
 
     }
+
+
+    // ==================================
+    // 19. CSV EXPORT
+    // ==================================
 
     $("#exportCSV").click(function () {
 
@@ -927,49 +1219,81 @@ $(document).on("click", ".deleteBtn", function (e) {
 
         let records = db[module];
 
-        if (!records.length) {
+        if (!Array.isArray(records) || !records.length) {
+
             alert("No records available!");
+
             return;
+
         }
 
         let headers = Object.keys(records[0]);
 
         let csv = [
+
             headers.join(","),
+
             ...records.map(x =>
+
                 headers.map(h =>
-                    '"' + String(x[h] ?? "").replace(/"/g, '""') + '"'
+
+                    '"' +
+                    String(x[h] ?? "").replace(/"/g, '""') +
+                    '"'
+
                 ).join(",")
+
             )
+
         ].join("\n");
 
-        let blob = new Blob(["\uFEFF" + csv], {
-            type: "text/csv;charset=utf-8"
-        });
+        let blob = new Blob(
 
-        downloadFile(blob, module + "_records.csv");
+            ["\uFEFF" + csv],
+
+            { type: "text/csv;charset=utf-8" }
+
+        );
+
+        downloadFile(
+            blob,
+            module + "_records.csv"
+        );
 
     });
 
 
     // ==================================
-    // 18. REFRESH ALL SYSTEM DATA
+    // 20. REFRESH ALL SYSTEM DATA
     // ==================================
 
     function refresh() {
 
         renderPurchases();
+
         renderProduction();
+
         renderSales();
+
         renderExpenses();
+
         renderPartners();
+
         renderSamples();
+
         renderDamages();
+
         renderDashboard();
 
     }
 
+
+    // ==================================
+    // 21. INITIALIZE WEBSITE
+    // ==================================
+
     setDates();
+
     refresh();
 
 });
