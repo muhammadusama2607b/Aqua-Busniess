@@ -1001,86 +1001,69 @@ $(document).ready(function () {
     $("#generateReport").click(showReport);
 
 
-    // ==================================
-    // 15. DELETE RECORDS - FIXED
-    // ==================================
+
+    // ==========================================
+    // 15. DELETE RECORDS - CATEGORY FIX
+    // ==========================================
 
     $(document).on("click", ".deleteBtn", function (e) {
 
         e.preventDefault();
 
-        const module = this.getAttribute("data-module");
+        const rawModule = this.getAttribute("data-module");
         const id = this.getAttribute("data-id");
 
-        // CHECK MODULE
+        // Convert table names into database names
+        const moduleAliases = {
+            purchase: "purchases",
+            expense: "expenses",
+            production: "production",
+            sales: "sales",
+            partner: "partners",
+            sample: "samples",
+            damage: "damages"
+        };
+
+        const module = moduleAliases[rawModule] || rawModule;
+
+        console.log("Original module:", rawModule);
+        console.log("Correct database module:", module);
+        console.log("Record ID:", id);
 
         if (!module || !keys.includes(module)) {
-
-            console.error("Invalid module:", module);
-
-            alert("Invalid record category!");
-
+            alert("Invalid record category: " + rawModule);
             return;
-
         }
-
-        // CHECK DATABASE
 
         if (!Array.isArray(db[module])) {
-
-            console.error("Database list missing:", module);
-
-            alert("Record list not found!");
-
+            alert("Database list not found: " + module);
             return;
-
         }
 
-        // FIND RECORD
-
         const recordExists = db[module].some(record =>
-
             String(record.id) === String(id)
-
         );
 
         if (!recordExists) {
-
-            console.error(
-                "Record not found:",
-                module,
-                id
-            );
-
-            alert("Record not found!");
-
+            alert("Record not found! ID: " + id);
             return;
-
         }
-
-        // CONFIRM DELETE
 
         if (!confirm("Are you sure you want to delete this record?")) {
             return;
         }
 
-        // DELETE RECORD
-
         db[module] = db[module].filter(record =>
-
             String(record.id) !== String(id)
-
         );
 
-        // SAVE AND REFRESH
-
         save();
-
         refresh();
 
         alert("Record deleted successfully!");
 
     });
+
 
 
     // ==================================
